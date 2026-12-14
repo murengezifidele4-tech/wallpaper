@@ -1,0 +1,433 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Passage — Four hundred feet of light</title>
+<style>
+  :root {
+    --ink: #fbf7f1;
+    --ink-dim: rgba(251, 247, 241, 0.76);
+    --bg: #0a0908;
+    --hairline: rgba(255, 255, 255, 0.2);
+    --glass: rgba(251, 247, 241, 0.08);
+    --glass-hover: rgba(251, 247, 241, 0.14);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .tn {
+    position: relative;
+    width: 100%;
+    min-height: 100svh;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    isolation: isolate;
+  }
+
+  .tn__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  .tn__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(10, 9, 8, 0.78) 0%, rgba(10, 9, 8, 0) 22%),
+      linear-gradient(to top, rgba(10, 9, 8, 0.86) 0%, rgba(10, 9, 8, 0.52) 50%, rgba(10, 9, 8, 0) 76%);
+  }
+
+  .tn__fallback {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 50%, #1a120e 0%, #0a0908 72%);
+  }
+
+  .tn--no-webgl .tn__canvas,
+  .tn--no-webgl .tn__scrim,
+  .tn--no-webgl .tn__hud {
+    display: none;
+  }
+
+  .tn--no-webgl .tn__fallback {
+    display: flex;
+  }
+
+  .tn__rings {
+    position: relative;
+    width: min(70vw, 460px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(
+        circle at center,
+        rgba(255, 107, 31, 0.45) 0px,
+        rgba(255, 107, 31, 0.45) 2px,
+        transparent 2px,
+        transparent 28px
+      );
+    box-shadow:
+      inset 0 0 60px rgba(255, 66, 107, 0.25),
+      0 0 80px rgba(255, 107, 31, 0.14);
+    mask-image: radial-gradient(circle, #000 35%, transparent 74%);
+    -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 74%);
+  }
+
+  .tn__chrome {
+    position: relative;
+    z-index: 3;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(20px, 3vw, 40px);
+    pointer-events: none;
+  }
+
+  .tn__chrome a,
+  .tn__chrome button {
+    pointer-events: auto;
+  }
+
+  .tn__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .tn__wordmark {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .tn__nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 2.5vw, 32px);
+    list-style: none;
+  }
+
+  .tn__nav a {
+    font-size: 0.92rem;
+    color: var(--ink-dim);
+    text-decoration: none;
+    transition: color 180ms ease;
+  }
+
+  .tn__nav a:hover,
+  .tn__nav a:focus-visible {
+    color: var(--ink);
+  }
+
+  .tn__pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    border: 0;
+    transition: background-color 180ms ease, transform 160ms ease, border-color 180ms ease;
+  }
+
+  .tn__pill--light {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .tn__pill--light:hover,
+  .tn__pill--light:focus-visible {
+    background: #ffffff;
+  }
+
+  .tn__pill--frosted {
+    position: relative;
+    overflow: hidden;
+    background: var(--glass);
+    color: var(--ink);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+
+  .tn__pill--frosted:hover,
+  .tn__pill--frosted:focus-visible {
+    background: var(--glass-hover);
+  }
+
+  .tn__main {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+    padding-bottom: clamp(8px, 2vh, 24px);
+  }
+
+  .tn__copy {
+    max-width: 560px;
+  }
+
+  .tn__kicker {
+    font-size: 0.875rem;
+    color: var(--ink-dim);
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .tn__title {
+    font-size: clamp(50px, 8vw, 128px);
+    font-weight: 640;
+    line-height: 0.9;
+    letter-spacing: -0.055em;
+    color: var(--ink);
+    text-wrap: balance;
+    max-width: 11ch;
+  }
+
+  .tn__title span {
+    display: block;
+  }
+
+  .tn__desc {
+    margin-top: 20px;
+    max-width: 44ch;
+    font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+    line-height: 1.48;
+    color: var(--ink-dim);
+  }
+
+  .tn__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .tn__hud {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .tn__hud-label {
+    font-size: 0.85rem;
+    color: var(--ink-dim);
+    letter-spacing: -0.01em;
+  }
+
+  .tn__distance {
+    font-size: clamp(2.4rem, 4.5vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .tn__controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .tn__hold {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .tn__hold-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--fill, 0) * 100%);
+    background: rgba(251, 247, 241, 0.24);
+    pointer-events: none;
+    transition: width 40ms linear;
+  }
+
+  .tn__hold-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 820px) {
+    .tn__nav {
+      display: none;
+    }
+
+    .tn__main {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .tn__hud {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+</style>
+</head>
+<body>
+<section class="tn" data-tn>
+  <canvas class="tn__canvas" aria-hidden="true"></canvas>
+
+  <div class="tn__fallback" aria-hidden="true">
+    <div class="tn__rings"></div>
+  </div>
+
+  <div class="tn__scrim" aria-hidden="true"></div>
+
+  <div class="tn__chrome">
+    <header class="tn__bar">
+      <a class="tn__wordmark" href="#top">Passage</a>
+      <nav aria-label="Primary">
+        <ul class="tn__nav">
+          <li><a href="#installation">Installation</a></li>
+          <li><a href="#schedule">Hours</a></li>
+          <li><a href="#location">Red Hook</a></li>
+        </ul>
+      </nav>
+      <a class="tn__pill tn__pill--light" href="#tickets">Get tickets</a>
+    </header>
+
+    <div class="tn__main">
+      <div class="tn__copy">
+        <p class="tn__kicker">An installation by Ines Hart, Red Hook, Brooklyn</p>
+        <h1 class="tn__title">
+          <span>Four</span>
+          <span>hundred</span>
+          <span>feet of</span>
+          <span>light</span>
+        </h1>
+        <p class="tn__desc">
+          A 400 ft corridor of architectural steel, warm ember glow, and floor reflections that shift toward rose and ice blue ahead. Opens March 6, 2027, with timed entry from $38.
+        </p>
+        <div class="tn__actions">
+          <a class="tn__pill tn__pill--light" href="#tickets">Reserve entry</a>
+          <a class="tn__pill tn__pill--frosted" href="#details">About Passage</a>
+        </div>
+      </div>
+
+      <aside class="tn__hud" aria-label="Walk telemetry and controls">
+        <span class="tn__hud-label">You have walked</span>
+        <div class="tn__distance" data-distance>0 ft</div>
+        <div class="tn__controls">
+          <button type="button" class="tn__pill tn__pill--frosted tn__hold" data-hold>
+            <span class="tn__hold-fill" aria-hidden="true"></span>
+            <span class="tn__hold-text">Hold to walk faster</span>
+          </button>
+          <button type="button" class="tn__pill tn__pill--frosted" data-pause aria-pressed="false">
+            Pause
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const VERT_SRC = `
+    attribute vec2 aPos;
+    void main() {
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const FRAG_SRC = `
+    precision highp float;
+
+    uniform vec2 uResolution;
+    uniform float uTime;
+    uniform float uZ;
+    uniform float uSpeed;
+    uniform float uBoost;
+    uniform vec2 uLookOffset;
+    uniform float uRoll;
+    uniform float uFovDeg;
+
+    const float ARCH_SPACING = 1.1;
+    const float ARCH_DEPTH = 0.15;
+    const float ARCH_THICK = 0.064;
+    const vec2 TUNNEL_HALF = vec2(1.6, 1.18);
+    const float CORNER_R = 0.2;
+
+    vec2 pathXY(float z) {
+      return vec2(
+        2.2 * sin(0.045 * z) + 0.6 * sin(0.11 * z),
+        0.7 * sin(0.07 * z)
+      );
+    }
+
+    vec2 pathDerivXY(float z) {
+      return vec2(
+        2.2 * 0.045 * cos(0.045 * z) + 0.6 * 0.11 * cos(0.11 * z),
+        0.7 * 0.07 * cos(0.07 * z)
+      );
+    }
+
+    float sdRoundBox2D(vec2 p, vec2 b, float r) {
+      vec2 q = abs(p) - b + vec2(r);
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
+
+    float sdTunnelWall(vec3 p) {
+      vec2 rel = p.xy - pathXY(p.z);
+      return -sdRoundBox2D(rel, TUNNEL_HALF, CORNER_R);
+    }
+
+    vec3 archColor(float k) {
+      float h = fract(k / 48.0);
+      vec3 ember = vec3(1.0, 0.42, 0.12);
+      vec3 rose = vec3(1.0, 0.26, 0.42);
+      vec3 ice = vec3(0.32, 0.68, 1.0);
+
+      vec3 col = ember;
+      if (h > 0.1 && h <= 0.38) {
+        float t = smoothstep(0.1, 0.38, h);
+        col = mix(ember, rose, t);
+      } else if (h > 0.38 && h <= 0.66) {
+        float t = smoothstep(0.38, 0.66, h);
